@@ -95,7 +95,13 @@ service cloud.firestore {
     // ===============================================================
 
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email in [
+               // Add additional authorized housemate Google emails here:
+               'filippodelduca04@gmail.com',
+               'crocciloso@gmail.com'
+             ];
     }
 
     function isOwner(userId) {
@@ -397,10 +403,10 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // 1. /usernames/{username} — Username uniqueness & login lookup
+    // 1. /usernames/{username} — Username uniqueness & lookup (whitelisted Google Sign-In only)
     match /usernames/{username} {
-      // Single-doc get allowed (even unauthenticated) for login & registration uniqueness check
-      allow get: if true;
+      // Single-doc get allowed only for authenticated, whitelisted users
+      allow get: if isAuthenticated();
       allow list: if false;
       allow create: if isAuthenticated() &&
                        uidUnchanged() &&

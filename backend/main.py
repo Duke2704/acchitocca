@@ -31,6 +31,13 @@ ALLOWED_ORIGINS = [
 FIREBASE_WEB_API_KEY = os.environ.get(
     "FIREBASE_WEB_API_KEY", "AIzaSyCzSj7EOoN9IOHeOE5SsgtVxIa8KyPvTvc"
 )
+ALLOWED_EMAILS = {
+    e.strip().lower()
+    for e in os.environ.get(
+        "ALLOWED_EMAILS", "filippodelduca04@gmail.com,crocciloso@gmail.com"
+    ).split(",")
+    if e.strip()
+}
 GIORNI_SETTIMANA = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
 
 
@@ -424,6 +431,9 @@ async def verifica_token_firebase(authorization: str | None) -> str:
     users = res.json().get("users") or []
     if not users:
         raise HTTPException(status_code=401, detail="Utente non trovato.")
+    email = (users[0].get("email") or "").lower()
+    if email not in ALLOWED_EMAILS:
+        raise HTTPException(status_code=403, detail="Email non presente nella whitelist.")
     return users[0]["localId"]
 
 

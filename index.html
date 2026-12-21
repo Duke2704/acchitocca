@@ -1855,7 +1855,12 @@
           showView("view-auth");
         }
       } catch (err) {
-        $("login-err").textContent = `Accesso Google riuscito, ma errore Firestore (${err.code || "errore"}): assicurati di aver creato Firestore Database e pubblicato firestore.rules in acchitocca-62b45.`;
+        if (err.code === "permission-denied") {
+          await signOut(auth);
+          $("login-err").textContent = "Accesso negato: questa email non è nella whitelist autorizzata.";
+        } else {
+          $("login-err").textContent = `Accesso Google riuscito, ma errore Firestore (${err.code || "errore"}): controlla le regole su Firebase.`;
+        }
         $("login-err").classList.remove("hidden");
         showView("view-auth");
       }
