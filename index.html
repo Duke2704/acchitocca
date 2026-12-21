@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acchitocca — Gestione Condivisa e Gamification</title>
+  <style>
+    :root {
+      --teal: #16b898;
+      --teal-dark: #0f9c80;
+      --teal-soft: #e6f8f4;
+      --teal-border: #a7e8da;
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #e11d48;
+      --danger-bg: #fff1f2;
+      --danger-border: #fecdd3;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Brand Logo (Acchitocca - p. 1, 69, 70) */
+    .brand {
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+    .brand-title {
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #111827;
+    }
+    .brand-title span { color: var(--teal); }
+    .brand-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0.2rem;
+    }
+
+    /* Layout Auth & Home */
+    .shell {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 5.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      margin-bottom: 0.9rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 1.1rem 0 0.55rem;
+    }
+
+    /* Inputs & Buttons */
+    input, textarea, select {
+      width: 100%;
+      padding: 0.72rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #f8fafc;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--teal);
+      background: #fff;
+    }
+    .field { margin-bottom: 0.75rem; }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+    .row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .row > input { flex: 1; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 0.72rem 1rem;
+      font-family: inherit;
+      transition: filter 0.15s, opacity 0.15s, background 0.15s;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-teal:hover:not(:disabled) { background: var(--teal-dark); }
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #0f172a; }
+    .btn-outline-teal {
+      background: #fff;
+      color: var(--teal-dark);
+      border: 1.5px solid var(--teal);
+    }
+    .btn-outline-teal:hover:not(:disabled) { background: var(--teal-soft); }
+    .btn-outline-danger {
+      background: #fff;
+      color: var(--danger);
+      border: 1.5px solid var(--danger-border);
+    }
+    .btn-outline-danger:hover:not(:disabled) { background: var(--danger-bg); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+    .btn-soft {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 0.45rem 0.75rem; font-size: 0.8rem; }
+
+    .link-btn {
+      background: transparent;
+      color: var(--teal-dark);
+      padding: 0.4rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+
+    .alert {
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+    .alert-err { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+    .alert-ok { background: var(--teal-soft); color: var(--teal-dark); border: 1px solid var(--teal-border); }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-text); }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .badge-teal { background: var(--teal-soft); color: var(--teal-dark); border: 1px solid var(--teal-border); }
+    .badge-gray { background: #f1f5f9; color: var(--muted); }
+    .badge-gold { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+    .badge-red { background: var(--danger-bg); color: var(--danger); }
+
+    /* Home Utente - Profile Card (p. 70) */
+    .profile-card {
+      border-left: 4px solid var(--teal);
+    }
+    .profile-name { font-size: 1.05rem; font-weight: 800; }
+    .profile-name span { color: var(--teal); }
+    .profile-status { font-size: 0.85rem; color: var(--muted); margin: 0.2rem 0 0.85rem; }
+
+    /* House list item (p. 70) */
+    .house-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.95rem 1rem;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 0.65rem;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .house-item:hover { border-color: var(--teal); transform: translateY(-1px); }
+    .house-name { font-weight: 700; font-size: 1rem; }
+    .house-meta { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+
+    /* House Header (p. 71) */
+    .house-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      max-width: 460px;
+      margin: 0 auto;
+    }
+    .house-header-left { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+    .back-btn {
+      background: transparent;
+      color: var(--teal);
+      font-size: 1.35rem;
+      padding: 0.2rem 0.5rem;
+    }
+    .house-header-title { font-weight: 800; font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .house-header-sub { font-size: 0.76rem; color: var(--muted); }
+
+    /* Activity Card (p. 71) */
+    .act-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.95rem;
+      margin-bottom: 0.7rem;
+    }
+    .act-card.mine { border: 1.8px solid var(--teal); }
+    .act-card.done { background: #f1f5f9; opacity: 0.72; }
+    .act-card.done .act-title { text-decoration: line-through; color: var(--muted); }
+    .act-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .act-title { font-weight: 700; font-size: 0.98rem; }
+    .act-meta { font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem; }
+    .act-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem;
+      margin-top: 0.8rem;
+    }
+
+    /* Bulletin Board (p. 74) */
+    .board-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .msg-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.6rem;
+      align-items: flex-start;
+    }
+    .msg-text { font-size: 0.92rem; word-break: break-word; }
+    .msg-time { font-size: 0.72rem; color: var(--muted); margin-top: 0.35rem; }
+
+    /* Report Boxes (p. 75) */
+    .report-stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem;
+      font-size: 0.88rem;
+      margin-bottom: 0.6rem;
+    }
+    .report-good {
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      border-radius: 12px;
+      padding: 0.8rem 0.9rem;
+      margin-bottom: 0.55rem;
+      color: #065f46;
+    }
+    .report-bad {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      border-radius: 12px;
+      padding: 0.8rem 0.9rem;
+      margin-bottom: 0.9rem;
+      color: #9f1239;
+    }
+    .report-kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; opacity: 0.8; }
+    .report-val { font-size: 0.95rem; font-weight: 700; margin-top: 0.15rem; }
+
+    /* Bottom Navigation (p. 71-75) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 0.4rem 0.25rem 0.5rem;
+      z-index: 30;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 0.3rem 0.1rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.18rem;
+      border-radius: 8px;
+    }
+    .nav-btn .ico { font-size: 1.15rem; line-height: 1; }
+    .nav-btn.active { color: var(--teal); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 400px;
+      width: 100%;
+      padding: 1.25rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 2rem 1rem;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== VIEW ACCESSO & REGISTRAZIONE (p. 69-70) ==================== -->
+  <div id="view-auth" class="shell">
+    <div class="brand" style="margin-top: 2rem;">
+      <div class="brand-title">Acchi<span>tocca</span></div>
+      <div class="brand-sub">Gestione Condivisa e Gamification</div>
+    </div>
+
+    <!-- ACCESSO (SOLO GOOGLE) -->
+    <section id="box-login" class="card">
+      <div class="card-title" style="text-align:center;">Accedi al Sistema</div>
+      <p style="font-size:0.86rem; color:var(--muted); text-align:center; margin-bottom:1.1rem;">
+        Usa il tuo account Google per accedere o creare il tuo profilo Acchitocca.
+      </p>
+      <div id="login-err" class="alert alert-err hidden"></div>
+
+      <button id="btn-google-login" type="button" class="btn-teal btn-full" style="display:flex; align-items:center; justify-content:center; gap:0.6rem; padding:0.85rem 1rem; font-size:0.98rem;">
+        <span style="background:#fff; color:#4285F4; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:900;">G</span>
+        Accedi con Google
+      </button>
+    </section>
+
+    <!-- PRIMO ACCESSO CON GOOGLE: SCELTA USERNAME UNIVOCO (R11NF) -->
+    <section id="box-choose-username" class="card hidden">
+      <div class="card-title" style="text-align:center;">Completa il Profilo</div>
+      <p style="font-size:0.85rem; color:var(--muted); text-align:center; margin-bottom:1rem;">
+        Scegli uno username univoco con cui ti vedranno i tuoi coinquilini.
+      </p>
+      <div id="choose-err" class="alert alert-err hidden"></div>
+      <form id="form-choose-username">
+        <div class="field">
+          <label for="choose-username">Username univoco (a-z, 0-9, . _)</label>
+          <input id="choose-username" type="text" required maxlength="32" pattern="[a-zA-Z0-9._]+" placeholder="es. filippo_99" />
+        </div>
+        <button id="btn-choose-username" type="submit" class="btn-teal btn-full">CONTINUA</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- ==================== HOME UTENTE (p. 70) ==================== -->
+  <div id="view-home" class="shell hidden">
+    <div class="row" style="justify-content: space-between; margin-bottom: 1rem;">
+      <div class="brand-title" style="font-size: 1.5rem;">Acchi<span>tocca</span></div>
+      <button id="btn-logout" type="button" class="btn-soft btn-sm">Esci</button>
+    </div>
+
+    <div class="card profile-card">
+      <div class="profile-name">Profilo Utente: <span id="home-username"></span></div>
+      <div id="home-status" class="profile-status">Stato: Attivo (Disponibile ai turni)</div>
+      <button id="btn-open-account" type="button" class="btn-dark btn-full btn-sm">👤 GESTIONE ACCOUNT E MODALITÀ OFFLINE</button>
+    </div>
+
+    <div class="section-label">LE TUE CASE</div>
+    <div id="home-houses-list"></div>
+    <div id="home-houses-empty" class="card empty hidden">Non fai ancora parte di nessuna casa. Creane una o inserisci un Codice ID!</div>
+
+    <div class="card">
+      <div class="card-title" style="font-size:0.9rem;">Unisciti a una Casa Esistente</div>
+      <form id="form-join-house" class="row">
+        <input id="join-code" type="text" required minlength="8" maxlength="8" placeholder="Codice ID (8 caratteri)" style="text-transform:uppercase;" />
+        <button id="btn-join" type="submit" class="btn-teal">UNISCITI</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="font-size:0.9rem;">Crea Nuova Casa</div>
+      <form id="form-create-house">
+        <div class="field">
+          <input id="create-house-name" type="text" required maxlength="16" placeholder="Nome dell'appartamento o via (max 16 car.)" />
+        </div>
+        <button id="btn-create-house" type="submit" class="btn-outline-teal btn-full">⊕ GENERA CASA</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW GESTIONE ACCOUNT / PERIODO OFF ==================== -->
+  <div id="view-account" class="shell hidden">
+    <div class="row" style="margin-bottom: 1rem;">
+      <button id="btn-account-back" type="button" class="back-btn">‹</button>
+      <div style="font-weight:800; font-size:1.1rem;">Gestione Account</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏖️ Imposta Periodo Off (Modalità Offline)</div>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:0.85rem;">
+        Durante il periodo off non ti verranno assegnate nuove attività (R6NF), non perderai punti (R8NF) e le tue attività della settimana corrente che ricadono nel periodo verranno messe automaticamente all'asta (R7NF).
+      </p>
+      <form id="form-periodo-off">
+        <div class="grid-2">
+          <div class="field">
+            <label for="off-start">Data inizio</label>
+            <input id="off-start" type="date" required />
+          </div>
+          <div class="field">
+            <label for="off-end">Data fine</label>
+            <input id="off-end" type="date" required />
+          </div>
+        </div>
+        <div class="row">
+          <button type="submit" class="btn-teal" style="flex:1;">Salva Periodo Off</button>
+          <button id="btn-clear-off" type="button" class="btn-soft">Torna Attivo</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🚪 Abbandona una Casa (R19F)</div>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:0.75rem;">
+        Se sei Admin e abbandoni la casa, il ruolo di Admin passa automaticamente al coinquilino con più punti.
+      </p>
+      <div id="account-leave-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW CASA (5 TAB COME MOCKUP p. 71-75) ==================== -->
+  <div id="view-house" class="hidden">
+    <header class="house-header">
+      <div class="house-header-left">
+        <button id="btn-house-back" type="button" class="back-btn">‹</button>
+        <div style="min-width:0;">
+          <div id="hh-name" class="house-header-title"></div>
+          <div id="hh-sub" class="house-header-sub"></div>
+        </div>
+      </div>
+      <button id="btn-open-premium" type="button" class="btn-outline-teal btn-sm">UPGRADE</button>
+    </header>
+
+    <div class="shell" style="padding-top: 0.85rem;">
+      <!-- TAB 1: CALENDARIO (p. 71) -->
+      <section id="tab-calendario">
+        <div class="row" style="justify-content: space-between; margin-bottom: 0.75rem;">
+          <div style="font-size:0.82rem; color:var(--muted);">
+            Codice invito: <strong id="cal-house-code" style="color:var(--text);"></strong>
+          </div>
+          <button id="btn-run-weekly" type="button" class="btn-soft btn-sm">⚡ Genera Settimana</button>
+        </div>
+        <div id="cal-list"></div>
+        <div id="cal-empty" class="card empty hidden">
+          Nessuna attività in calendario per questa settimana.<br/>
+          Proponi e approva mansioni in <strong>Votazioni</strong>, poi premi <strong>⚡ Genera Settimana</strong>!
+        </div>
+      </section>
+
+      <!-- TAB 2: MERCATO / DELEGHE (p. 72) -->
+      <section id="tab-mercato" class="hidden">
+        <div id="mercato-list"></div>
+        <div id="mercato-empty" class="card empty hidden">Nessuna attività all'asta al momento 🤝</div>
+      </section>
+
+      <!-- TAB 3: VOTAZIONI (p. 73) -->
+      <section id="tab-votazioni" class="hidden">
+        <div class="card">
+          <div class="card-title">Crea Nuova Proposta di Mansione</div>
+          <form id="form-proposta">
+            <div class="field">
+              <input id="prop-nome" type="text" required minlength="8" maxlength="128" placeholder="Titolo della mansione proposta (min 8 car.)" />
+            </div>
+            <div class="field">
+              <input id="prop-desc" type="text" maxlength="100" placeholder="Linee guida per l'esecuzione (max 100 car.)" />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="prop-freq">Volte a settimana (1-7)</label>
+                <input id="prop-freq" type="number" min="1" max="7" value="1" required />
+              </div>
+              <div class="field">
+                <label for="prop-peso">Valutazione (Punti 1-10)</label>
+                <input id="prop-peso" type="number" min="1" max="10" value="5" required />
+              </div>
+            </div>
+            <button id="btn-prop-submit" type="submit" class="btn-teal btn-full">📢 REGISTRA NELL'ALBO DELLE VOTAZIONI</button>
+          </form>
+        </div>
+
+        <div class="section-label">PROPOSTE IN VOTAZIONE</div>
+        <div id="votazioni-list"></div>
+        <div id="votazioni-empty" class="card empty hidden">Nessuna proposta aperta in votazione.</div>
+
+        <div class="section-label">ATTIVITÀ APPROVATE (ATTIVE DALLA PROSSIMA SETTIMANA)</div>
+        <div id="approvate-list"></div>
+      </section>
+
+      <!-- TAB 4: BACHECA ANONIMA (p. 74) -->
+      <section id="tab-bacheca" class="hidden">
+        <div class="board-topbar">
+          <span id="board-capacity">Capienza: 10 msg rimanenti</span>
+          <button id="btn-board-clear" type="button" class="btn-outline-danger btn-sm hidden">🗑️ Svuota</button>
+        </div>
+
+        <div id="board-list"></div>
+        <div id="board-empty" class="card empty hidden">La bacheca anonima è vuota 📋</div>
+
+        <form id="form-bacheca" class="row" style="margin-top:0.8rem;">
+          <input id="board-input" type="text" required maxlength="100" placeholder="Invia un avviso anonimo (max 100 car.)..." />
+          <button id="btn-board-send" type="submit" class="btn-teal">➤ INVIA</button>
+        </form>
+      </section>
+
+      <!-- TAB 5: UTENTI & REPORT (p. 75) -->
+      <section id="tab-utenti" class="hidden">
+        <div id="report-section">
+          <div id="rep-stat" class="report-stat">Nessun report settimanale ancora generato. Premi "⚡ Genera Settimana" nel Calendario!</div>
+          <div id="rep-good-box" class="report-good hidden">
+            <div class="report-kicker">🕒 PIÙ PUNTUALE</div>
+            <div id="rep-good" class="report-val"></div>
+          </div>
+          <div id="rep-bad-box" class="report-bad hidden">
+            <div class="report-kicker">⚠️ MENO PUNTUALE</div>
+            <div id="rep-bad" class="report-val"></div>
+          </div>
+        </div>
+
+        <div class="section-label">SITUAZIONE ATTUALE (CREDITI REALI)</div>
+        <div id="users-ranking"></div>
+
+        <button id="btn-delete-house" type="button" class="btn-danger btn-full hidden" style="margin-top:1rem;">
+          🗑️ ELIMINA DEFINITIVAMENTE QUESTA CASA
+        </button>
+      </section>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="calendario"><span class="ico">🏠</span>Calendario</button>
+      <button class="nav-btn" data-tab="mercato"><span class="ico">⇄</span>Mercato</button>
+      <button class="nav-btn" data-tab="votazioni"><span class="ico">☑</span>Votazioni</button>
+      <button class="nav-btn" data-tab="bacheca"><span class="ico">📋</span>Bacheca</button>
+      <button class="nav-btn" data-tab="utenti"><span class="ico">👤</span>Utenti</button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL UPGRADE PREMIUM (R13F) ==================== -->
+  <div id="modal-premium" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-title">⭐ Modalità Premium</div>
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:0.85rem;">
+        Sblocca le funzionalità avanzate per la tua casa:
+      </p>
+      <ul style="font-size:0.86rem; margin:0 0 1rem 1.2rem; display:flex; flex-direction:column; gap:0.4rem;">
+        <li><strong>Assegnazione Dinamica (R4NF)</strong>: le mansioni più pesanti vengono assegnate automaticamente a chi ha il credito più basso.</li>
+        <li><strong>Bacheca Illimitata (R13NF)</strong>: rimuove il limite massimo di 10 messaggi in bacheca.</li>
+      </ul>
+      <div id="premium-status-msg" class="alert alert-ok hidden"></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="btn-close-premium" type="button" class="btn-soft">Chiudi</button>
+        <button id="btn-activate-premium" type="button" class="btn-teal">Attiva Premium (Demo)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      query,
+      where,
+      orderBy,
+      arrayUnion,
+      arrayRemove,
+      deleteField,
+      writeBatch,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // =========================================================================
+    // CONFIGURAZIONE PIATTAFORME (progetto dedicato acchitocca-62b45)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzSj7EOoN9IOHeOE5SsgtVxIa8KyPvTvc",
+      authDomain: "acchitocca-62b45.firebaseapp.com",
+      projectId: "acchitocca-62b45",
+      storageBucket: "acchitocca-62b45.firebasestorage.app",
+      messagingSenderId: "46245387866",
+      appId: "1:46245387866:web:9c55bafd08e2ff7a28c263",
+      measurementId: "G-JVY49N6Y1Z"
+    };
+
+    // URL del tuo backend FastAPI su Render (se spento, usa il fallback locale identico!)
+    const BACKEND_PYTHON_URL = "https://casa-python.onrender.com";
+    const LIMITE_BACHECA_STANDARD = 10;
+    const GIORNI = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+
+    // =========================================================================
+    // STATO APPLICATIVO
+    // =========================================================================
+    let currentUser = null;
+    let currentProfile = null;
+    let userHouses = [];
+    let activeHouseId = null;
+    let activeHouse = null;
+    let houseCalendar = [];
+    let houseProposals = [];
+    let houseApproved = [];
+    let houseMessages = [];
+
+    let unsubUserHouses = null;
+    let houseUnsubs = [];
+
+    // Helper DOM
+    const $ = (id) => document.getElementById(id);
+
+    function showView(viewId) {
+      ["view-auth", "view-home", "view-account", "view-house"].forEach((v) =>
+        $(v).classList.toggle("hidden", v !== viewId)
+      );
+    }
+
+    function generateHouseId() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function isOfflineOn(profile, isoDate) {
+      if (!profile?.periodoOffInizio || !profile?.periodoOffFine) return false;
+      return profile.periodoOffInizio <= isoDate && isoDate <= profile.periodoOffFine;
+    }
+
+    // R23F: Log di sicurezza (append-only su /logs)
+    async function writeSecurityLog(operazione, dettaglio = {}) {
+      if (!auth.currentUser) return;
+      try {
+        await addDoc(collection(db, "logs"), {
+          uid: auth.currentUser.uid,
+          operazione,
+          dettaglio,
+          dataOra: serverTimestamp()
+        });
+      } catch (_) { /* non blocca l'UX */ }
+    }
+
+    // =========================================================================
+    // 1. AUTENTICAZIONE SOLO CON GOOGLE (R1F, R2F, R11NF)
+    // =========================================================================
+    $("btn-google-login").addEventListener("click", async () => {
+      $("login-err").classList.add("hidden");
+      $("btn-google-login").disabled = true;
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        $("login-err").textContent = "Accesso con Google annullato o non autorizzato (controlla Authorized domains su Firebase).";
+        $("login-err").classList.remove("hidden");
+      } finally {
+        $("btn-google-login").disabled = false;
+      }
+    });
+
+    $("form-choose-username").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("choose-err").classList.add("hidden");
+      if (!auth.currentUser) return;
+
+      const usernameRaw = $("choose-username").value.trim();
+      const usernameKey = usernameRaw.toLowerCase();
+      if (!/^[a-zA-Z0-9._]{1,32}$/.test(usernameRaw)) {
+        $("choose-err").textContent = "Usa solo lettere, numeri, punti e trattini bassi.";
+        $("choose-err").classList.remove("hidden");
+        return;
+      }
+
+      $("btn-choose-username").disabled = true;
+      try {
+        const existing = await getDoc(doc(db, "usernames", usernameKey));
+        if (existing.exists()) {
+          throw new Error("Username già occupato, scegline un altro.");
+        }
+        const u = auth.currentUser;
+        const fullName = (u.displayName || usernameRaw).split(" ");
+        const nome = (fullName[0] || usernameRaw).slice(0, 32);
+        const cognome = fullName.slice(1).join(" ").slice(0, 32);
+        const email = (u.email || "").toLowerCase();
+
+        await setDoc(doc(db, "usernames", usernameKey), { uid: u.uid, email });
+        currentProfile = {
+          uid: u.uid,
+          username: usernameRaw,
+          nome,
+          cognome,
+          email,
+          periodoOffInizio: null,
+          periodoOffFine: null
+        };
+        await setDoc(doc(db, "users", u.uid), { ...currentProfile, createdAt: serverTimestamp() });
+        await writeSecurityLog("REGISTRAZIONE_GOOGLE", { username: usernameRaw });
+
+        $("box-choose-username").classList.add("hidden");
+        $("box-login").classList.remove("hidden");
+        enterHomeSession(u);
+      } catch (err) {
+        $("choose-err").textContent = err.message || "Errore salvataggio profilo.";
+        $("choose-err").classList.remove("hidden");
+      } finally {
+        $("btn-choose-username").disabled = false;
+      }
+    });
+
+    $("btn-logout").addEventListener("click", async () => {
+      await writeSecurityLog("LOGOUT");
+      await signOut(auth);
+    });
+
+    // =========================================================================
+    // 2. HOME UTENTE — CREA CASA / UNISCITI / GESTIONE ACCOUNT (R3F, R4F, R10F, R19F)
+    // =========================================================================
+    function renderHome() {
+      if (!currentProfile) return;
+      $("home-username").textContent = currentProfile.username;
+
+      const offlineNow = isOfflineOn(currentProfile, todayISO());
+      if (currentProfile.periodoOffInizio && currentProfile.periodoOffFine) {
+        $("home-status").textContent = offlineNow
+          ? `Stato: Offline fino al ${currentProfile.periodoOffFine}`
+          : `Stato: Attivo (Periodo off programmato: ${currentProfile.periodoOffInizio} → ${currentProfile.periodoOffFine})`;
+      } else {
+        $("home-status").textContent = "Stato: Attivo (Disponibile ai turni)";
+      }
+
+      const list = $("home-houses-list");
+      list.innerHTML = "";
+      $("home-houses-empty").classList.toggle("hidden", userHouses.length > 0);
+
+      userHouses.forEach((h) => {
+        const isAdmin = h.adminUid === currentUser.uid;
+        const myData = h.members?.[currentUser.uid] || { credito: 0 };
+
+        const div = document.createElement("div");
+        div.className = "house-item";
+        div.addEventListener("click", () => openHouse(h.id));
+
+        const left = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "house-name";
+        title.textContent = h.nome + (h.modalita === "PREMIUM" ? " ⭐" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "house-meta";
+        meta.textContent = `Codice: ${h.id} · Tuo Saldo: ${myData.credito || 0} PT`;
+
+        left.appendChild(title);
+        left.appendChild(meta);
+
+        const badge = document.createElement("span");
+        badge.className = "badge " + (isAdmin ? "badge-teal" : "badge-gray");
+        badge.textContent = isAdmin ? "ADMIN" : "MEMBRO";
+
+        div.appendChild(left);
+        div.appendChild(badge);
+        list.appendChild(div);
+      });
+    }
+
+    $("form-create-house").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nome = $("create-house-name").value.trim();
+      if (!nome || !currentProfile) return;
+      $("btn-create-house").disabled = true;
+      try {
+        const houseId = generateHouseId();
+        await setDoc(doc(db, "houses", houseId), {
+          id: houseId,
+          nome,
+          adminUid: currentUser.uid, // R14NF: creatore diventa admin
+          modalita: "STANDARD",
+          memberUids: [currentUser.uid],
+          members: {
+            [currentUser.uid]: {
+              uid: currentUser.uid,
+              username: currentProfile.username,
+              nome: currentProfile.nome,
+              credito: 0,
+              striscia: 0
+            }
+          },
+          latestReport: null,
+          createdAt: serverTimestamp()
+        });
+        await writeSecurityLog("CREAZIONE_CASA", { houseId, nome });
+        $("create-house-name").value = "";
+        openHouse(houseId);
+      } catch (err) {
+        alert("Errore creazione casa: " + err.message);
+      } finally {
+        $("btn-create-house").disabled = false;
+      }
+    });
+
+    $("form-join-house").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = $("join-code").value.trim().toUpperCase();
+      if (code.length !== 8 || !currentProfile) return;
+      $("btn-join").disabled = true;
+      try {
+        const ref = doc(db, "houses", code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          alert("Codice ID casa non valido.");
+          return;
+        }
+        const data = snap.data();
+        if (data.memberUids?.includes(currentUser.uid)) {
+          openHouse(code);
+          return;
+        }
+        await updateDoc(ref, {
+          memberUids: arrayUnion(currentUser.uid),
+          [`members.${currentUser.uid}`]: {
+            uid: currentUser.uid,
+            username: currentProfile.username,
+            nome: currentProfile.nome,
+            credito: 0,
+            striscia: 0
+          }
+        });
+        await writeSecurityLog("ASSOCIAZIONE_CASA", { houseId: code });
+        $("join-code").value = "";
+        openHouse(code);
+      } catch (err) {
+        alert("Errore associazione casa: " + err.message);
+      } finally {
+        $("btn-join").disabled = false;
+      }
+    });
+
+    // Gestione Account / Periodo Off / Abbandona Casa
+    $("btn-open-account").addEventListener("click", () => {
+      $("off-start").value = currentProfile?.periodoOffInizio || "";
+      $("off-end").value = currentProfile?.periodoOffFine || "";
+      renderAccountLeaveList();
+      showView("view-account");
+    });
+    $("btn-account-back").addEventListener("click", () => showView("view-home"));
+
+    $("form-periodo-off").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const start = $("off-start").value;
+      const end = $("off-end").value;
+      if (!start || !end || end < start) {
+        alert("La data di fine deve essere successiva alla data di inizio.");
+        return;
+      }
+      await updateDoc(doc(db, "users", currentUser.uid), {
+        periodoOffInizio: start,
+        periodoOffFine: end
+      });
+      currentProfile.periodoOffInizio = start;
+      currentProfile.periodoOffFine = end;
+
+      // R7NF: metti automaticamente all'asta le attività della settimana corrente che si sovrappongono al periodo off
+      for (const h of userHouses) {
+        const calRef = collection(db, "houses", h.id, "calendar");
+        const q = query(calRef, where("assegnataAUid", "==", currentUser.uid), where("stato", "==", "da_svolgere"));
+        const snap = await new Promise((resolve) => {
+          const u = onSnapshot(q, (s) => { u(); resolve(s); });
+        });
+        for (const d of snap.docs) {
+          const act = d.data();
+          if (act.scadenza && act.scadenza >= start && act.scadenza <= end) {
+            await updateDoc(d.ref, {
+              stato: "in_delega",
+              delegataDaUid: currentUser.uid,
+              delegataDaUsername: currentProfile.username
+            });
+          }
+        }
+      }
+      await writeSecurityLog("PERIODO_OFF", { start, end });
+      renderHome();
+      alert("Periodo off salvato! Eventuali attività sovrapposte sono state messe all'asta.");
+    });
+
+    $("btn-clear-off").addEventListener("click", async () => {
+      await updateDoc(doc(db, "users", currentUser.uid), {
+        periodoOffInizio: null,
+        periodoOffFine: null
+      });
+      currentProfile.periodoOffInizio = null;
+      currentProfile.periodoOffFine = null;
+      $("off-start").value = "";
+      $("off-end").value = "";
+      renderHome();
+      alert("Sei tornato Attivo!");
+    });
+
+    function renderAccountLeaveList() {
+      const box = $("account-leave-list");
+      box.innerHTML = "";
+      if (userHouses.length === 0) {
+        box.textContent = "Non sei associato a nessuna casa.";
+        return;
+      }
+      userHouses.forEach((h) => {
+        const row = document.createElement("div");
+        row.className = "row";
+        row.style.justifyContent = "space-between";
+        row.style.marginBottom = "0.5rem";
+
+        const label = document.createElement("span");
+        label.textContent = `${h.nome} (${h.id})`;
+        label.style.fontWeight = "600";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-outline-danger btn-sm";
+        btn.textContent = "Abbandona";
+        btn.addEventListener("click", () => leaveHouse(h));
+
+        row.appendChild(label);
+        row.appendChild(btn);
+        box.appendChild(row);
+      });
+    }
+
+    async function leaveHouse(house) {
+      if (!confirm(`Vuoi davvero abbandonare "${house.nome}"?`)) return;
+      const others = (house.memberUids || []).filter((uid) => uid !== currentUser.uid);
+      const ref = doc(db, "houses", house.id);
+
+      if (others.length === 0) {
+        // Ultimo membro -> elimina casa
+        await deleteDoc(ref);
+      } else {
+        const updates = {
+          memberUids: arrayRemove(currentUser.uid),
+          [`members.${currentUser.uid}`]: deleteField()
+        };
+        // p. 60: se l'admin abbandona, passa il ruolo al coinquilino con più punti
+        if (house.adminUid === currentUser.uid) {
+          const nextAdmin = others
+            .map((uid) => house.members?.[uid] || { uid, credito: -999999 })
+            .sort((a, b) => (b.credito || 0) - (a.credito || 0))[0];
+          updates.adminUid = nextAdmin.uid;
+        }
+        await updateDoc(ref, updates);
+      }
+      await writeSecurityLog("ABBANDONA_CASA", { houseId: house.id });
+      renderAccountLeaveList();
+    }
+
+    // =========================================================================
+    // 3. INTERNO CASA — 5 TAB (Calendario, Mercato, Votazioni, Bacheca, Utenti)
+    // =========================================================================
+    function stopHouseListeners() {
+      houseUnsubs.forEach((u) => u());
+      houseUnsubs = [];
+    }
+
+    function openHouse(houseId) {
+      stopHouseListeners();
+      activeHouseId = houseId;
+      showView("view-house");
+      switchHouseTab("calendario");
+
+      houseUnsubs.push(
+        onSnapshot(doc(db, "houses", houseId), (snap) => {
+          if (!snap.exists()) {
+            stopHouseListeners();
+            activeHouseId = null;
+            showView("view-home");
+            return;
+          }
+          activeHouse = { id: snap.id, ...snap.data() };
+          renderHouseHeader();
+          renderCalendario();
+          renderMercato();
+          renderVotazioni();
+          renderBacheca();
+          renderUtentiReport();
+        })
+      );
+
+      houseUnsubs.push(
+        onSnapshot(query(collection(db, "houses", houseId, "calendar"), orderBy("giornoIndice", "asc")), (snap) => {
+          houseCalendar = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderCalendario();
+          renderMercato();
+        })
+      );
+
+      houseUnsubs.push(
+        onSnapshot(query(collection(db, "houses", houseId, "proposals"), orderBy("createdAt", "desc")), (snap) => {
+          houseProposals = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderVotazioni();
+        })
+      );
+
+      houseUnsubs.push(
+        onSnapshot(collection(db, "houses", houseId, "approvedActivities"), (snap) => {
+          houseApproved = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderVotazioni();
+        })
+      );
+
+      houseUnsubs.push(
+        onSnapshot(query(collection(db, "houses", houseId, "messages"), orderBy("data", "desc")), (snap) => {
+          houseMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderBacheca();
+        })
+      );
+    }
+
+    $("btn-house-back").addEventListener("click", () => {
+      stopHouseListeners();
+      activeHouseId = null;
+      showView("view-home");
+    });
+
+    function switchHouseTab(tabName) {
+      ["calendario", "mercato", "votazioni", "bacheca", "utenti"].forEach((t) => {
+        $(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+      });
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchHouseTab(btn.dataset.tab));
+    });
+
+    function isHouseAdmin() {
+      return activeHouse && currentUser && activeHouse.adminUid === currentUser.uid;
+    }
+
+    function renderHouseHeader() {
+      if (!activeHouse) return;
+      $("hh-name").textContent = activeHouse.nome + (activeHouse.modalita === "PREMIUM" ? " ⭐" : "");
+      const count = (activeHouse.memberUids || []).length;
+      $("hh-sub").textContent = `${count} coinquilin${count === 1 ? "o" : "i"} · Ruolo: ${isHouseAdmin() ? "Creatore (Admin)" : "Membro"}`;
+      $("cal-house-code").textContent = activeHouse.id;
+      $("btn-open-premium").textContent = activeHouse.modalita === "PREMIUM" ? "⭐ PREMIUM" : "UPGRADE";
+    }
+
+    // --- TAB 1: CALENDARIO (R7F, R8F, R11F, R15NF, R16NF, R18NF, R19NF) ---
+    function renderCalendario() {
+      const box = $("cal-list");
+      box.innerHTML = "";
+      const visibili = houseCalendar.filter((a) => a.stato !== "in_delega");
+      $("cal-empty").classList.toggle("hidden", visibili.length > 0);
+
+      const oggi = todayISO();
+
+      visibili.forEach((act) => {
+        const isMine = act.assegnataAUid === currentUser?.uid;
+        const isDone = act.stato === "svolta";
+
+        const card = document.createElement("div");
+        card.className = "act-card" + (isDone ? " done" : isMine ? " mine" : "");
+
+        const top = document.createElement("div");
+        top.className = "act-top";
+
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "act-title";
+        title.textContent = act.nome + (act.accettataDaDelega ? " (Delega)" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "act-meta";
+        meta.textContent = `Giorno: ${act.giornoNome} (${act.scadenza}) · Esecutore: ${act.assegnataAUsername}`;
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const pt = document.createElement("span");
+        pt.className = "badge badge-teal";
+        pt.textContent = `${act.peso} PT`;
+
+        top.appendChild(info);
+        top.appendChild(pt);
+        card.appendChild(top);
+
+        if (isMine && !isDone) {
+          const actions = document.createElement("div");
+          actions.className = "act-actions";
+
+          const btnDone = document.createElement("button");
+          btnDone.type = "button";
+          btnDone.className = "btn-teal btn-sm";
+          // R15NF: non è possibile completare un'attività in anticipo (se scadenza > oggi)
+          const inAnticipo = act.scadenza && act.scadenza > oggi;
+          btnDone.textContent = inAnticipo ? "⏳ Disponibile il " + act.scadenza : "✓ REGISTRA COMPLETAMENTO";
+          btnDone.disabled = inAnticipo;
+          btnDone.addEventListener("click", () => completaAttivita(act));
+
+          const btnDelega = document.createElement("button");
+          btnDelega.type = "button";
+          btnDelega.className = "btn-outline-danger btn-sm";
+          btnDelega.textContent = "↪ DELEGA";
+          btnDelega.addEventListener("click", () => delegaAttivita(act));
+
+          actions.appendChild(btnDone);
+          actions.appendChild(btnDelega);
+          card.appendChild(actions);
+        }
+
+        box.appendChild(card);
+      });
+    }
+
+    async function completaAttivita(act) {
+      const oggi = todayISO();
+      if (act.scadenza && act.scadenza > oggi) {
+        alert("Non è possibile completare un'attività in anticipo (R15NF).");
+        return;
+      }
+      const inTempo = !act.scadenza || oggi <= act.scadenza;
+      const bonus = act.accettataDaDelega ? Math.floor(act.peso / 2) : 0; // R16NF
+      const puntiGuadagnati = act.peso + bonus; // R18NF
+
+      const myMember = activeHouse.members[currentUser.uid] || { credito: 0, striscia: 0 };
+      const nuovoCredito = (myMember.credito || 0) + puntiGuadagnati;
+      const nuovaStriscia = inTempo ? (myMember.striscia || 0) + 1 : 0; // R19NF
+
+      await updateDoc(doc(db, "houses", activeHouseId, "calendar", act.id), {
+        stato: "svolta",
+        inTempo,
+        dataSvolgimento: oggi
+      });
+      await updateDoc(doc(db, "houses", activeHouseId), {
+        [`members.${currentUser.uid}.credito`]: nuovoCredito,
+        [`members.${currentUser.uid}.striscia`]: nuovaStriscia
+      });
+      await writeSecurityLog("COMPLETAMENTO_ATTIVITA", { houseId: activeHouseId, nome: act.nome, puntiGuadagnati });
+    }
+
+    async function delegaAttivita(act) {
+      const myMember = activeHouse.members[currentUser.uid] || { credito: 0 };
+      // R3NF: utente con credito negativo non può delegare
+      if ((myMember.credito || 0) < 0) {
+        alert("Impossibile delegare: il tuo credito è negativo (R3NF).");
+        return;
+      }
+      await updateDoc(doc(db, "houses", activeHouseId, "calendar", act.id), {
+        stato: "in_delega",
+        delegataDaUid: currentUser.uid,
+        delegataDaUsername: currentProfile.username
+      });
+      await writeSecurityLog("PROPOSTA_DELEGA", { houseId: activeHouseId, nome: act.nome });
+    }
+
+    // Routine Inizio Settimana (Chiama FastAPI su Render; fallback locale identico se Render dorme/offline)
+    $("btn-run-weekly").addEventListener("click", async () => {
+      if (houseApproved.length === 0) {
+        alert("Approva prima almeno un'attività nella scheda Votazioni!");
+        return;
+      }
+      const btn = $("btn-run-weekly");
+      btn.disabled = true;
+      btn.textContent = "⏳ Generazione...";
+
+      try {
+        // Raccogli profili utenti per verificare i periodi off
+        const memberList = Object.values(activeHouse.members || {});
+        const utentiPayload = await Promise.all(
+          memberList.map(async (m) => {
+            const pSnap = await getDoc(doc(db, "users", m.uid));
+            const p = pSnap.exists() ? pSnap.data() : {};
+            return {
+              uid: m.uid,
+              username: m.username,
+              credito: m.credito || 0,
+              striscia: m.striscia || 0,
+              periodoOffInizio: p.periodoOffInizio || null,
+              periodoOffFine: p.periodoOffFine || null
+            };
+          })
+        );
+
+        let result = null;
+        try {
+          const idToken = await currentUser.getIdToken();
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 12000);
+          const res = await fetch(`${BACKEND_PYTHON_URL}/routine-inizio-settimana`, {
+            method: "POST",
+            signal: ctrl.signal,
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${idToken}`
+            },
+            body: JSON.stringify({
+              modalita: activeHouse.modalita || "STANDARD",
+              utenti: utentiPayload,
+              attivitaSettimanaScorsa: houseCalendar,
+              attivitaApprovate: houseApproved
+            })
+          });
+          clearTimeout(timer);
+          if (res.ok) result = await res.json();
+        } catch (_) {
+          // Fallback locale se il server Render è spento o in sleep
+        }
+
+        if (!result) {
+          result = localWeeklyRoutineFallback(
+            activeHouse.modalita || "STANDARD",
+            utentiPayload,
+            houseCalendar,
+            houseApproved
+          );
+        }
+
+        // Scrivi risultati su Firestore in batch
+        const batch = writeBatch(db);
+        houseCalendar.forEach((old) => batch.delete(doc(db, "houses", activeHouseId, "calendar", old.id)));
+        result.calendario.forEach((item) => {
+          const newRef = doc(collection(db, "houses", activeHouseId, "calendar"));
+          batch.set(newRef, item);
+        });
+
+        const houseUpdates = { latestReport: result.report };
+        result.utentiAggiornati.forEach((u) => {
+          houseUpdates[`members.${u.uid}.credito`] = u.credito;
+          houseUpdates[`members.${u.uid}.striscia`] = u.striscia;
+        });
+        batch.update(doc(db, "houses", activeHouseId), houseUpdates);
+
+        await batch.commit();
+        await writeSecurityLog("ROUTINE_INIZIO_SETTIMANA", { houseId: activeHouseId, modalita: activeHouse.modalita });
+      } catch (err) {
+        alert("Errore generazione settimana: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ Genera Settimana";
+      }
+    });
+
+    function localWeeklyRoutineFallback(modalita, utenti, vecchie, approvate) {
+      const byUid = Object.fromEntries(utenti.map((u) => [u.uid, { ...u }]));
+      const stats = Object.fromEntries(utenti.map((u) => [u.uid, { ok: 0, tot: 0 }]));
+      let totOk = 0, totAll = 0;
+
+      vecchie.forEach((a) => {
+        const u = byUid[a.assegnataAUid];
+        if (!u || isOfflineOn(u, a.scadenza || todayISO())) return;
+        totAll++;
+        stats[u.uid].tot++;
+        if (a.stato === "svolta") {
+          if (a.inTempo !== false) { totOk++; stats[u.uid].ok++; }
+        } else {
+          u.credito -= Math.floor((a.peso || 5) / 2);
+          u.striscia = 0;
+        }
+      });
+
+      const percCasa = totAll > 0 ? Math.round((totOk / totAll) * 100) : 100;
+      const ranked = utenti
+        .filter((u) => stats[u.uid].tot > 0)
+        .map((u) => ({ name: u.username, perc: Math.round((stats[u.uid].ok / stats[u.uid].tot) * 100) }))
+        .sort((a, b) => b.perc - a.perc);
+
+      const report = {
+        statistica: `Il ${percCasa}% delle attività della scorsa settimana è stato svolto in tempo.`,
+        percentuale: percCasa,
+        piuPuntuale: ranked.length ? `${ranked[0].name} (${ranked[0].perc}% in tempo)` : "N/D",
+        menoPuntuale: ranked.length ? `${ranked[ranked.length - 1].name} (${ranked[ranked.length - 1].perc}% in tempo)` : "N/D",
+        generatoIl: new Date().toISOString()
+      };
+
+      const now = new Date();
+      const diffToMon = (now.getDay() + 6) % 7;
+      const mon = new Date(now);
+      mon.setDate(now.getDate() - diffToMon);
+
+      const load = Object.fromEntries(utenti.map((u) => [u.uid, byUid[u.uid].credito]));
+      const ordered = modalita === "PREMIUM"
+        ? [...approvate].sort((a, b) => (b.peso || 5) - (a.peso || 5))
+        : [...approvate];
+
+      const shuffled = [...utenti].sort(() => Math.random() - 0.5);
+      let idx = 0;
+      const calendario = [];
+
+      ordered.forEach((att) => {
+        const freq = Math.max(1, Math.min(7, Number(att.frequenza) || 1));
+        const peso = Number(att.peso) || 5;
+        for (let k = 0; k < freq; k++) {
+          const gOffset = freq === 1 ? Math.floor(Math.random() * 7) : Math.min(6, Math.round((k * 7) / freq));
+          const d = new Date(mon);
+          d.setDate(mon.getDate() + gOffset);
+          const scadenza = d.toISOString().slice(0, 10);
+          const disp = (modalita === "PREMIUM" ? utenti : shuffled).filter((u) => !isOfflineOn(u, scadenza));
+
+          let target = null;
+          if (disp.length > 0) {
+            if (modalita === "PREMIUM") {
+              target = disp.reduce((min, u) => (load[u.uid] < load[min.uid] ? u : min), disp[0]);
+              load[target.uid] += peso;
+            } else {
+              target = disp[idx++ % disp.length];
+            }
+          }
+          calendario.push({
+            templateId: att.id || "",
+            nome: att.nome,
+            descrizione: att.descrizione || "",
+            peso,
+            giornoIndice: gOffset,
+            giornoNome: GIORNI[gOffset],
+            scadenza,
+            assegnataAUid: target ? target.uid : null,
+            assegnataAUsername: target ? target.username : "Non assegnata",
+            stato: target ? "da_svolgere" : "in_delega",
+            delegataDaUid: null,
+            delegataDaUsername: null,
+            accettataDaDelega: false
+          });
+        }
+      });
+
+      calendario.sort((a, b) => a.giornoIndice - b.giornoIndice);
+      return {
+        utentiAggiornati: Object.values(byUid).map((u) => ({ uid: u.uid, credito: u.credito, striscia: u.striscia })),
+        report,
+        calendario
+      };
+    }
+
+    // --- TAB 2: MERCATO / ACCETTA DELEGA (R11F, R12F, R16NF, p. 72) ---
+    function renderMercato() {
+      const box = $("mercato-list");
+      box.innerHTML = "";
+      const aste = houseCalendar.filter((a) => a.stato === "in_delega");
+      $("mercato-empty").classList.toggle("hidden", aste.length > 0);
+
+      aste.forEach((act) => {
+        const bonus = Math.floor((act.peso || 0) / 2);
+        const isMiaDelega = act.delegataDaUid === currentUser?.uid;
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const top = document.createElement("div");
+        top.className = "act-top";
+
+        const left = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "act-title";
+        title.textContent = act.nome;
+
+        const meta = document.createElement("div");
+        meta.className = "act-meta";
+        meta.textContent = `Giorno originario: ${act.giornoNome} (${act.scadenza}) · Ceduto da: ${act.delegataDaUsername || "Sistema"}`;
+
+        const premio = document.createElement("div");
+        premio.style.color = "var(--teal-dark)";
+        premio.style.fontWeight = "700";
+        premio.style.fontSize = "0.84rem";
+        premio.style.marginTop = "0.4rem";
+        premio.textContent = `Premio accoglienza: +${bonus} PT (totale ${act.peso + bonus} PT)`;
+
+        left.appendChild(title);
+        left.appendChild(meta);
+        left.appendChild(premio);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-outline-teal btn-sm";
+        btn.textContent = isMiaDelega ? "Tua delega" : "📥 ACCOGLI DELEGA";
+        btn.disabled = isMiaDelega;
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          await updateDoc(doc(db, "houses", activeHouseId, "calendar", act.id), {
+            stato: "da_svolgere",
+            assegnataAUid: currentUser.uid,
+            assegnataAUsername: currentProfile.username,
+            accettataDaDelega: true
+          });
+          await writeSecurityLog("ACCETTA_DELEGA", { houseId: activeHouseId, nome: act.nome });
+        });
+
+        top.appendChild(left);
+        top.appendChild(btn);
+        card.appendChild(top);
+        box.appendChild(card);
+      });
+    }
+
+    // --- TAB 3: VOTAZIONI & PROPOSTE (R5F, R6F, R5NF, R21NF, p. 73) ---
+    $("form-proposta").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nome = $("prop-nome").value.trim();
+      const descrizione = $("prop-desc").value.trim();
+      const frequenza = parseInt($("prop-freq").value, 10);
+      const peso = parseInt($("prop-peso").value, 10);
+      if (nome.length < 8) return;
+
+      $("btn-prop-submit").disabled = true;
+      try {
+        await addDoc(collection(db, "houses", activeHouseId, "proposals"), {
+          nome,
+          descrizione,
+          frequenza,
+          peso,
+          propostaDaUid: currentUser.uid,
+          propostaDaUsername: currentProfile.username,
+          voti: {},
+          createdAt: serverTimestamp()
+        });
+        await writeSecurityLog("PROPOSTA_ATTIVITA", { houseId: activeHouseId, nome });
+        $("form-proposta").reset();
+        $("prop-freq").value = 1;
+        $("prop-peso").value = 5;
+      } finally {
+        $("btn-prop-submit").disabled = false;
+      }
+    });
+
+    function renderVotazioni() {
+      const box = $("votazioni-list");
+      box.innerHTML = "";
+      $("votazioni-empty").classList.toggle("hidden", houseProposals.length > 0);
+
+      houseProposals.forEach((p) => {
+        const voti = p.voti || {};
+        const fav = Object.values(voti).filter((v) => v === true).length;
+        const cont = Object.values(voti).filter((v) => v === false).length;
+        const giaVotato = Object.prototype.hasOwnProperty.call(voti, currentUser?.uid);
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const title = document.createElement("div");
+        title.className = "act-title";
+        title.textContent = p.nome;
+
+        const desc = document.createElement("div");
+        desc.className = "act-meta";
+        desc.textContent = p.descrizione || "Nessuna nota aggiuntiva";
+
+        const info = document.createElement("div");
+        info.style.color = "var(--teal-dark)";
+        info.style.fontWeight = "700";
+        info.style.fontSize = "0.8rem";
+        info.style.margin = "0.45rem 0 0.75rem";
+        info.textContent = `Frequenza pianificata: ${p.frequenza} volte/sett. · Valutazione: ${p.peso} PT`;
+
+        const btns = document.createElement("div");
+        btns.className = "grid-2";
+
+        const bFav = document.createElement("button");
+        bFav.type = "button";
+        bFav.className = "btn-outline-teal btn-sm";
+        bFav.textContent = `👍 FAVOREVOLI (${fav})`;
+        bFav.disabled = giaVotato;
+        bFav.addEventListener("click", () => votaProposta(p, true));
+
+        const bCont = document.createElement("button");
+        bCont.type = "button";
+        bCont.className = "btn-outline-danger btn-sm";
+        bCont.textContent = `👎 CONTRARI (${cont})`;
+        bCont.disabled = giaVotato;
+        bCont.addEventListener("click", () => votaProposta(p, false));
+
+        btns.appendChild(bFav);
+        btns.appendChild(bCont);
+
+        card.appendChild(title);
+        card.appendChild(desc);
+        card.appendChild(info);
+        card.appendChild(btns);
+
+        if (giaVotato) {
+          const note = document.createElement("div");
+          note.style.textAlign = "center";
+          note.style.fontSize = "0.72rem";
+          note.style.color = "var(--muted)";
+          note.style.marginTop = "0.55rem";
+          note.textContent = "🔒 VERIFICA: HAI GIÀ ESPRESSO IL TUO VOTO UNICO";
+          card.appendChild(note);
+        }
+
+        box.appendChild(card);
+      });
+
+      const appBox = $("approvate-list");
+      appBox.innerHTML = "";
+      if (houseApproved.length === 0) {
+        const e = document.createElement("div");
+        e.className = "card empty";
+        e.textContent = "Nessuna attività ancora approvata.";
+        appBox.appendChild(e);
+        return;
+      }
+      houseApproved.forEach((a) => {
+        const row = document.createElement("div");
+        row.className = "act-card";
+        row.innerHTML = "";
+        const top = document.createElement("div");
+        top.className = "act-top";
+
+        const left = document.createElement("div");
+        const t = document.createElement("div");
+        t.className = "act-title";
+        t.textContent = a.nome;
+        const m = document.createElement("div");
+        m.className = "act-meta";
+        m.textContent = `${a.frequenza}x/settimana · ${a.peso} PT`;
+        left.appendChild(t);
+        left.appendChild(m);
+
+        top.appendChild(left);
+        if (isHouseAdmin()) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn-outline-danger btn-sm";
+          del.textContent = "✕";
+          del.addEventListener("click", () => deleteDoc(doc(db, "houses", activeHouseId, "approvedActivities", a.id)));
+          top.appendChild(del);
+        }
+        row.appendChild(top);
+        appBox.appendChild(row);
+      });
+    }
+
+    async function votaProposta(prop, favorevole) {
+      const nuoviVoti = { ...(prop.voti || {}), [currentUser.uid]: favorevole };
+      const totMembri = (activeHouse.memberUids || []).length;
+      const totVoti = Object.keys(nuoviVoti).length;
+
+      // R21NF: quando tutti i coinquilini votano, decide a maggioranza
+      if (totVoti >= totMembri) {
+        const fav = Object.values(nuoviVoti).filter(Boolean).length;
+        const cont = totVoti - fav;
+        if (fav > cont) {
+          await addDoc(collection(db, "houses", activeHouseId, "approvedActivities"), {
+            nome: prop.nome,
+            descrizione: prop.descrizione || "",
+            frequenza: prop.frequenza,
+            peso: prop.peso,
+            approvedAt: serverTimestamp()
+          });
+        }
+        await deleteDoc(doc(db, "houses", activeHouseId, "proposals", prop.id));
+        await writeSecurityLog("ESITO_VOTAZIONE", { houseId: activeHouseId, nome: prop.nome, approvata: fav > cont });
+      } else {
+        await updateDoc(doc(db, "houses", activeHouseId, "proposals", prop.id), {
+          [`voti.${currentUser.uid}`]: favorevole
+        });
+        await writeSecurityLog("VOTO_ATTIVITA", { houseId: activeHouseId, nome: prop.nome, favorevole });
+      }
+    }
+
+    // --- TAB 4: BACHECA ANONIMA (R14F, R15F, R16F, R12NF, R13NF, p. 74) ---
+    function renderBacheca() {
+      if (!activeHouse) return;
+      const isPrem = activeHouse.modalita === "PREMIUM";
+      const rimasti = Math.max(0, LIMITE_BACHECA_STANDARD - houseMessages.length);
+      $("board-capacity").textContent = isPrem
+        ? "Capienza: Illimitata (Premium ⭐)"
+        : `Capienza: ${rimasti} msg rimanenti`;
+
+      $("btn-board-clear").classList.toggle("hidden", !isHouseAdmin() || houseMessages.length === 0);
+      $("btn-board-send").disabled = !isPrem && rimasti <= 0;
+
+      const box = $("board-list");
+      box.innerHTML = "";
+      $("board-empty").classList.toggle("hidden", houseMessages.length > 0);
+
+      houseMessages.forEach((m) => {
+        const card = document.createElement("div");
+        card.className = "msg-card";
+
+        const left = document.createElement("div");
+        const txt = document.createElement("div");
+        txt.className = "msg-text";
+        txt.textContent = m.contenuto;
+
+        const dt = document.createElement("div");
+        dt.className = "msg-time";
+        const dObj = m.data?.toDate ? m.data.toDate() : null;
+        dt.textContent = dObj ? dObj.toLocaleString("it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "Adesso";
+
+        left.appendChild(txt);
+        left.appendChild(dt);
+        card.appendChild(left);
+
+        if (isHouseAdmin()) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "btn-outline-danger btn-sm";
+          del.textContent = "🗑️";
+          del.addEventListener("click", async () => {
+            await deleteDoc(doc(db, "houses", activeHouseId, "messages", m.id));
+            await writeSecurityLog("ELIMINA_MESSAGGIO", { houseId: activeHouseId });
+          });
+          card.appendChild(del);
+        }
+
+        box.appendChild(card);
+      });
+    }
+
+    $("form-bacheca").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const contenuto = $("board-input").value.trim();
+      if (!contenuto) return;
+      if (activeHouse.modalita !== "PREMIUM" && houseMessages.length >= LIMITE_BACHECA_STANDARD) {
+        alert("Bacheca piena (max 10 messaggi in modalità Standard). Chiedi all'Admin di svuotarla o attivare Premium!");
+        return;
+      }
+      $("btn-board-send").disabled = true;
+      try {
+        // p. 44: nessun campo autore -> 100% anonimo!
+        await addDoc(collection(db, "houses", activeHouseId, "messages"), {
+          contenuto,
+          data: serverTimestamp()
+        });
+        await writeSecurityLog("INSERIMENTO_MESSAGGIO", { houseId: activeHouseId });
+        $("board-input").value = "";
+      } finally {
+        $("btn-board-send").disabled = false;
+      }
+    });
+
+    $("btn-board-clear").addEventListener("click", async () => {
+      if (!isHouseAdmin() || !confirm("Svuotare tutti i messaggi dalla bacheca?")) return;
+      const batch = writeBatch(db);
+      houseMessages.forEach((m) => batch.delete(doc(db, "houses", activeHouseId, "messages", m.id)));
+      await batch.commit();
+      await writeSecurityLog("PULISCI_BACHECA", { houseId: activeHouseId });
+    });
+
+    // --- TAB 5: UTENTI & REPORT (R9F, R17F, R18F, R22F, p. 75) ---
+    function renderUtentiReport() {
+      if (!activeHouse) return;
+      const rep = activeHouse.latestReport;
+      if (rep) {
+        $("rep-stat").textContent = "📈 " + rep.statistica;
+        $("rep-good").textContent = rep.piuPuntuale;
+        $("rep-bad").textContent = rep.menoPuntuale;
+        $("rep-good-box").classList.remove("hidden");
+        $("rep-bad-box").classList.remove("hidden");
+      } else {
+        $("rep-stat").textContent = "Nessun report settimanale ancora generato. Premi \"⚡ Genera Settimana\" nel Calendario!";
+        $("rep-good-box").classList.add("hidden");
+        $("rep-bad-box").classList.add("hidden");
+      }
+
+      const box = $("users-ranking");
+      box.innerHTML = "";
+      const members = Object.values(activeHouse.members || {}).sort((a, b) => (b.credito || 0) - (a.credito || 0));
+
+      members.forEach((m) => {
+        const card = document.createElement("div");
+        card.className = "act-card";
+        card.style.display = "flex";
+        card.style.justifyContent = "space-between";
+        card.style.alignItems = "center";
+
+        const left = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "act-title";
+        name.textContent = m.username + (m.uid === activeHouse.adminUid ? " (Admin)" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "act-meta";
+        meta.textContent = `Saldo: ${m.credito || 0} PT · Striscia: 🔥 ${m.striscia || 0}`;
+
+        left.appendChild(name);
+        left.appendChild(meta);
+        card.appendChild(left);
+
+        if (isHouseAdmin() && m.uid !== currentUser.uid) {
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.className = "btn-outline-danger btn-sm";
+          rm.textContent = "🗑️";
+          rm.title = "Rimuovi coinquilino";
+          rm.addEventListener("click", async () => {
+            if (!confirm(`Rimuovere ${m.username} dalla casa?`)) return;
+            await updateDoc(doc(db, "houses", activeHouseId), {
+              memberUids: arrayRemove(m.uid),
+              [`members.${m.uid}`]: deleteField()
+            });
+            await writeSecurityLog("RIMOZIONE_UTENTE", { houseId: activeHouseId, removedUid: m.uid });
+          });
+          card.appendChild(rm);
+        }
+
+        box.appendChild(card);
+      });
+
+      $("btn-delete-house").classList.toggle("hidden", !isHouseAdmin());
+    }
+
+    $("btn-delete-house").addEventListener("click", async () => {
+      if (!isHouseAdmin() || !confirm(`Eliminare DEFINITIVAMENTE la casa "${activeHouse.nome}"?`)) return;
+      const id = activeHouseId;
+      await deleteDoc(doc(db, "houses", id));
+      await writeSecurityLog("ELIMINA_CASA", { houseId: id });
+    });
+
+    // --- MODAL PREMIUM (R13F) ---
+    $("btn-open-premium").addEventListener("click", () => {
+      const isPrem = activeHouse?.modalita === "PREMIUM";
+      $("premium-status-msg").classList.toggle("hidden", !isPrem);
+      $("premium-status-msg").textContent = "La modalità Premium è già attiva per questa casa ⭐";
+      $("btn-activate-premium").classList.toggle("hidden", isPrem || !isHouseAdmin());
+      $("modal-premium").classList.remove("hidden");
+    });
+    $("btn-close-premium").addEventListener("click", () => $("modal-premium").classList.add("hidden"));
+    $("btn-activate-premium").addEventListener("click", async () => {
+      if (!isHouseAdmin()) return;
+      await updateDoc(doc(db, "houses", activeHouseId), { modalita: "PREMIUM" });
+      await writeSecurityLog("ATTIVA_PREMIUM", { houseId: activeHouseId });
+      $("modal-premium").classList.add("hidden");
+    });
+
+    // =========================================================================
+    // BOOTSTRAP SESSIONE FIREBASE
+    // =========================================================================
+    function enterHomeSession(user) {
+      showView("view-home");
+      renderHome();
+
+      if (unsubUserHouses) unsubUserHouses();
+      const qHouses = query(collection(db, "houses"), where("memberUids", "array-contains", user.uid));
+      unsubUserHouses = onSnapshot(qHouses, (snap) => {
+        userHouses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderHome();
+      });
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (unsubUserHouses) { unsubUserHouses(); unsubUserHouses = null; }
+      stopHouseListeners();
+
+      if (!user) {
+        currentUser = null;
+        currentProfile = null;
+        userHouses = [];
+        activeHouseId = null;
+        $("box-choose-username").classList.add("hidden");
+        $("box-login").classList.remove("hidden");
+        showView("view-auth");
+        return;
+      }
+
+      currentUser = user;
+      const pSnap = await getDoc(doc(db, "users", user.uid));
+      if (pSnap.exists()) {
+        currentProfile = pSnap.data();
+        enterHomeSession(user);
+      } else {
+        // Primo accesso con Google: chiedi lo username univoco (R11NF)
+        const suggested = (user.email || "utente").split("@")[0].replace(/[^a-zA-Z0-9._]/g, "_").slice(0, 32);
+        $("choose-username").value = suggested;
+        $("box-login").classList.add("hidden");
+        $("box-choose-username").classList.remove("hidden");
+        showView("view-auth");
+      }
+    });
+  </script>
+</body>
+</html>

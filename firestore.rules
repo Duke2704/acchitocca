@@ -1,0 +1,513 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: usernames
+    // Document ID: lowercase username matching ^[a-z0-9._]{1,32}$
+    // Fields:
+    //   - uid: string (required, immutable, must equal request.auth.uid)
+    //   - email: string (required, immutable, valid email, max 254 chars)
+    //
+    // Collection: users
+    // Document ID: Firebase Auth UID
+    // Fields:
+    //   - uid: string (required, immutable, must equal document ID)
+    //   - username: string (required, 1..32 chars, ^[a-zA-Z0-9._]{1,32}$)
+    //   - nome: string (required, 1..60 chars)
+    //   - cognome: string (required, 0..60 chars)
+    //   - email: string (required, immutable, 0..254 chars, valid email if non-empty)
+    //   - periodoOffInizio: string | null (required, null or YYYY-MM-DD)
+    //   - periodoOffFine: string | null (required, null or YYYY-MM-DD, >= periodoOffInizio)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Collection: houses
+    // Document ID: 8-char uppercase alphanumeric code matching ^[A-Z0-9]{8}$
+    // Fields:
+    //   - id: string (required, immutable, must equal houseId)
+    //   - nome: string (required, 1..16 chars)
+    //   - adminUid: string (required, must be in memberUids)
+    //   - modalita: string (required, 'STANDARD' on create; 'STANDARD' or 'PREMIUM')
+    //   - memberUids: list<string> (required, 1..50 items)
+    //   - members: map (required, 1..50 entries, uid -> { uid, username, nome, credito, striscia })
+    //   - latestReport: map | null (required, null or { statistica, percentuale, piuPuntuale, menoPuntuale, generatoIl })
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Subcollection: houses/{houseId}/proposals/{propId}
+    // Fields:
+    //   - nome: string (required, immutable, 1..100 chars)
+    //   - descrizione: string (required, immutable, 0..300 chars)
+    //   - frequenza: int (required, immutable, 1..7)
+    //   - peso: int (required, immutable, 1..100)
+    //   - propostaDaUid: string (required, immutable, equals creator UID)
+    //   - propostaDaUsername: string (required, immutable, 1..32 chars)
+    //   - voti: map (required, max 50 entries, uid -> bool)
+    //   - createdAt: timestamp (required, immutable)
+    //
+    // Subcollection: houses/{houseId}/approvedActivities/{actId}
+    // Fields:
+    //   - nome: string (required, 1..100 chars)
+    //   - descrizione: string (required, 0..300 chars)
+    //   - frequenza: int (required, 1..7)
+    //   - peso: int (required, 1..100)
+    //   - approvedAt: timestamp (required, immutable)
+    //
+    // Subcollection: houses/{houseId}/calendar/{calId}
+    // Fields:
+    //   - templateId: string (required, immutable, 0..128 chars)
+    //   - nome: string (required, immutable, 1..100 chars)
+    //   - descrizione: string (required, immutable, 0..300 chars)
+    //   - peso: int (required, immutable, 1..100)
+    //   - giornoIndice: int (required, immutable, 0..6)
+    //   - giornoNome: string (required, immutable, 1..20 chars)
+    //   - scadenza: string (required, immutable, YYYY-MM-DD)
+    //   - assegnataAUid: string | null (required, null or 1..128 chars)
+    //   - assegnataAUsername: string (required, 1..60 chars)
+    //   - stato: string (required, 'da_svolgere' | 'in_delega' | 'svolta')
+    //   - delegataDaUid: string | null (required, null or 1..128 chars)
+    //   - delegataDaUsername: string | null (required, null or 1..60 chars)
+    //   - accettataDaDelega: bool (required)
+    //   - inTempo: bool (optional, set on completion)
+    //   - dataSvolgimento: string (optional, YYYY-MM-DD, set on completion)
+    //
+    // Subcollection: houses/{houseId}/messages/{msgId}
+    // Fields:
+    //   - contenuto: string (required, 1..100 chars)
+    //   - data: timestamp (required)
+    //   (No author field: anonymous bulletin board, immutable, delete admin-only)
+    //
+    // Collection: logs
+    // Document ID: auto-generated
+    // Fields:
+    //   - uid: string (required, equals request.auth.uid)
+    //   - operazione: string (required, 1..64 chars)
+    //   - dettaglio: map (required, max 20 keys)
+    //   - dataOra: timestamp (required)
+    //   (Append-only audit log: read, update, delete denied from clients)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidIsoDate(val) {
+      return val is string &&
+             val.size() == 10 &&
+             val.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isNullableIsoDate(val) {
+      return val == null || isValidIsoDate(val);
+    }
+
+    function isValidUsernameStr(val) {
+      return val is string &&
+             val.size() >= 1 &&
+             val.size() <= 32 &&
+             val.matches("^[a-zA-Z0-9._]{1,32}$");
+    }
+
+    function houseExists(houseId) {
+      return exists(/databases/$(database)/documents/houses/$(houseId));
+    }
+
+    function getHouse(houseId) {
+      return get(/databases/$(database)/documents/houses/$(houseId)).data;
+    }
+
+    function isHouseMember(houseId) {
+      return isAuthenticated() &&
+             houseExists(houseId) &&
+             request.auth.uid in getHouse(houseId).memberUids;
+    }
+
+    function isHouseAdmin(houseId) {
+      return isAuthenticated() &&
+             houseExists(houseId) &&
+             getHouse(houseId).adminUid == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUsernameDoc(data, username) {
+      return username.matches("^[a-z0-9._]{1,32}$") &&
+             hasRequiredFields(['uid', 'email']) &&
+             hasOnlyAllowedFields(['uid', 'email']) &&
+             data.uid is string &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             (request.auth.token.email == null || data.email == request.auth.token.email);
+    }
+
+    function isValidUser(data, uid) {
+      return hasRequiredFields([
+               'uid', 'username', 'nome', 'cognome', 'email',
+               'periodoOffInizio', 'periodoOffFine', 'createdAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'uid', 'username', 'nome', 'cognome', 'email',
+               'periodoOffInizio', 'periodoOffFine', 'createdAt'
+             ]) &&
+             data.uid is string && data.uid == uid &&
+             isValidUsernameStr(data.username) &&
+             data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 60 &&
+             data.cognome is string && data.cognome.size() <= 60 &&
+             data.email is string && (data.email == "" || isValidEmail(data.email)) &&
+             isNullableIsoDate(data.periodoOffInizio) &&
+             isNullableIsoDate(data.periodoOffFine) &&
+             (data.periodoOffInizio == null || data.periodoOffFine == null ||
+              data.periodoOffFine >= data.periodoOffInizio) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidMemberEntry(entry, expectedUid) {
+      return entry is map &&
+             entry.keys().hasAll(['uid', 'username', 'nome', 'credito', 'striscia']) &&
+             entry.keys().hasOnly(['uid', 'username', 'nome', 'credito', 'striscia']) &&
+             entry.uid is string && entry.uid == expectedUid &&
+             isValidUsernameStr(entry.username) &&
+             entry.nome is string && entry.nome.size() >= 1 && entry.nome.size() <= 60 &&
+             entry.credito is number && entry.credito >= -100000 && entry.credito <= 100000 &&
+             entry.striscia is int && entry.striscia >= 0 && entry.striscia <= 10000;
+    }
+
+    function isValidReport(rep) {
+      return rep == null || (
+        rep is map &&
+        rep.keys().hasAll(['statistica', 'percentuale', 'piuPuntuale', 'menoPuntuale', 'generatoIl']) &&
+        rep.keys().hasOnly(['statistica', 'percentuale', 'piuPuntuale', 'menoPuntuale', 'generatoIl']) &&
+        rep.statistica is string && rep.statistica.size() <= 300 &&
+        rep.percentuale is number && rep.percentuale >= 0 && rep.percentuale <= 100 &&
+        rep.piuPuntuale is string && rep.piuPuntuale.size() <= 120 &&
+        rep.menoPuntuale is string && rep.menoPuntuale.size() <= 120 &&
+        rep.generatoIl is string && rep.generatoIl.size() <= 64
+      );
+    }
+
+    function isValidHouse(data, houseId) {
+      return houseId.matches("^[A-Z0-9]{8}$") &&
+             hasRequiredFields([
+               'id', 'nome', 'adminUid', 'modalita',
+               'memberUids', 'members', 'latestReport', 'createdAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'nome', 'adminUid', 'modalita',
+               'memberUids', 'members', 'latestReport', 'createdAt'
+             ]) &&
+             data.id is string && data.id == houseId &&
+             data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 16 &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.modalita in ['STANDARD', 'PREMIUM'] &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 50 &&
+             data.adminUid in data.memberUids &&
+             data.members is map && data.members.size() == data.memberUids.size() &&
+             data.members.keys().hasAll(data.memberUids) &&
+             isValidReport(data.latestReport) &&
+             data.createdAt is timestamp;
+    }
+
+    function isJoiningSelfOnly() {
+      let uid = request.auth.uid;
+      return !(uid in resource.data.memberUids) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'members']) &&
+             uid in request.resource.data.memberUids &&
+             request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1 &&
+             request.resource.data.memberUids.hasAll(resource.data.memberUids) &&
+             request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([uid]) &&
+             isValidMemberEntry(request.resource.data.members[uid], uid) &&
+             request.resource.data.members[uid].credito == 0 &&
+             request.resource.data.members[uid].striscia == 0;
+    }
+
+    function isNonAdminMemberUpdate() {
+      let uid = request.auth.uid;
+      let isLeavingSelf =
+        !(uid in request.resource.data.memberUids) &&
+        request.resource.data.memberUids.size() == resource.data.memberUids.size() - 1 &&
+        resource.data.memberUids.hasAll(request.resource.data.memberUids) &&
+        request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([uid]) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'members']);
+      let isUpdatingScoresOrReport =
+        request.resource.data.memberUids == resource.data.memberUids &&
+        request.resource.data.members.diff(resource.data.members).addedKeys().size() == 0 &&
+        request.resource.data.members.diff(resource.data.members).removedKeys().size() == 0 &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'latestReport']);
+      return uid in resource.data.memberUids &&
+             uid != resource.data.adminUid &&
+             areImmutableFieldsUnchanged(['id', 'nome', 'adminUid', 'modalita', 'createdAt']) &&
+             (isLeavingSelf || isUpdatingScoresOrReport);
+    }
+
+    function isAdminHouseUpdate() {
+      return request.auth.uid == resource.data.adminUid &&
+             areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+             (request.resource.data.modalita == resource.data.modalita ||
+              (resource.data.modalita == 'STANDARD' && request.resource.data.modalita == 'PREMIUM'));
+    }
+
+    function isValidProposal(data) {
+      return hasRequiredFields([
+               'nome', 'descrizione', 'frequenza', 'peso',
+               'propostaDaUid', 'propostaDaUsername', 'voti', 'createdAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'nome', 'descrizione', 'frequenza', 'peso',
+               'propostaDaUid', 'propostaDaUsername', 'voti', 'createdAt'
+             ]) &&
+             data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 100 &&
+             data.descrizione is string && data.descrizione.size() <= 300 &&
+             data.frequenza is int && data.frequenza >= 1 && data.frequenza <= 7 &&
+             data.peso is int && data.peso >= 1 && data.peso <= 100 &&
+             data.propostaDaUid is string && data.propostaDaUid.size() >= 1 && data.propostaDaUid.size() <= 128 &&
+             isValidUsernameStr(data.propostaDaUsername) &&
+             data.voti is map && data.voti.size() <= 50 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidApprovedActivity(data) {
+      return hasRequiredFields(['nome', 'descrizione', 'frequenza', 'peso', 'approvedAt']) &&
+             hasOnlyAllowedFields(['nome', 'descrizione', 'frequenza', 'peso', 'approvedAt']) &&
+             data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 100 &&
+             data.descrizione is string && data.descrizione.size() <= 300 &&
+             data.frequenza is int && data.frequenza >= 1 && data.frequenza <= 7 &&
+             data.peso is int && data.peso >= 1 && data.peso <= 100 &&
+             data.approvedAt is timestamp;
+    }
+
+    function isValidCalendarItem(data) {
+      return hasRequiredFields([
+               'templateId', 'nome', 'descrizione', 'peso',
+               'giornoIndice', 'giornoNome', 'scadenza',
+               'assegnataAUid', 'assegnataAUsername', 'stato',
+               'delegataDaUid', 'delegataDaUsername', 'accettataDaDelega'
+             ]) &&
+             hasOnlyAllowedFields([
+               'templateId', 'nome', 'descrizione', 'peso',
+               'giornoIndice', 'giornoNome', 'scadenza',
+               'assegnataAUid', 'assegnataAUsername', 'stato',
+               'delegataDaUid', 'delegataDaUsername', 'accettataDaDelega',
+               'inTempo', 'dataSvolgimento'
+             ]) &&
+             data.templateId is string && data.templateId.size() <= 128 &&
+             data.nome is string && data.nome.size() >= 1 && data.nome.size() <= 100 &&
+             data.descrizione is string && data.descrizione.size() <= 300 &&
+             data.peso is int && data.peso >= 1 && data.peso <= 100 &&
+             data.giornoIndice is int && data.giornoIndice >= 0 && data.giornoIndice <= 6 &&
+             data.giornoNome is string && data.giornoNome.size() >= 1 && data.giornoNome.size() <= 20 &&
+             isValidIsoDate(data.scadenza) &&
+             (data.assegnataAUid == null || (data.assegnataAUid is string && data.assegnataAUid.size() >= 1 && data.assegnataAUid.size() <= 128)) &&
+             data.assegnataAUsername is string && data.assegnataAUsername.size() >= 1 && data.assegnataAUsername.size() <= 60 &&
+             data.stato in ['da_svolgere', 'in_delega', 'svolta'] &&
+             (data.delegataDaUid == null || (data.delegataDaUid is string && data.delegataDaUid.size() >= 1 && data.delegataDaUid.size() <= 128)) &&
+             (data.delegataDaUsername == null || (data.delegataDaUsername is string && data.delegataDaUsername.size() >= 1 && data.delegataDaUsername.size() <= 60)) &&
+             data.accettataDaDelega is bool &&
+             (!('inTempo' in data) || data.inTempo is bool) &&
+             (!('dataSvolgimento' in data) || isValidIsoDate(data.dataSvolgimento));
+    }
+
+    function isValidCalendarTransition() {
+      let prev = resource.data.stato;
+      let next = request.resource.data.stato;
+      return areImmutableFieldsUnchanged([
+               'templateId', 'nome', 'descrizione', 'peso',
+               'giornoIndice', 'giornoNome', 'scadenza'
+             ]) &&
+             (
+               // Complete activity (da_svolgere -> svolta)
+               (prev == 'da_svolgere' && next == 'svolta' &&
+                resource.data.assegnataAUid == request.auth.uid) ||
+               // Delegate activity (da_svolgere -> in_delega)
+               (prev == 'da_svolgere' && next == 'in_delega' &&
+                resource.data.assegnataAUid == request.auth.uid &&
+                request.resource.data.delegataDaUid == request.auth.uid) ||
+               // Accept delegation (in_delega -> da_svolgere)
+               (prev == 'in_delega' && next == 'da_svolgere' &&
+                resource.data.delegataDaUid != request.auth.uid &&
+                request.resource.data.assegnataAUid == request.auth.uid &&
+                request.resource.data.accettataDaDelega == true)
+             );
+    }
+
+    function isValidMessage(data) {
+      return hasRequiredFields(['contenuto', 'data']) &&
+             hasOnlyAllowedFields(['contenuto', 'data']) &&
+             data.contenuto is string &&
+             data.contenuto.size() >= 1 &&
+             data.contenuto.size() <= 100 &&
+             data.data is timestamp;
+    }
+
+    function isValidLog(data) {
+      return hasRequiredFields(['uid', 'operazione', 'dettaglio', 'dataOra']) &&
+             hasOnlyAllowedFields(['uid', 'operazione', 'dettaglio', 'dataOra']) &&
+             data.uid is string && data.uid == request.auth.uid &&
+             data.operazione is string && data.operazione.size() >= 1 && data.operazione.size() <= 64 &&
+             data.dettaglio is map && data.dettaglio.size() <= 20 &&
+             data.dataOra is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. /usernames/{username} — Username uniqueness & login lookup
+    match /usernames/{username} {
+      // Single-doc get allowed (even unauthenticated) for login & registration uniqueness check
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+                       uidUnchanged() &&
+                       isValidUsernameDoc(request.resource.data, username);
+      allow update: if false;
+      allow delete: if isDocOwner();
+    }
+
+    // 2. /users/{uid} — User profiles (single-doc get for authenticated housemates, no list)
+    match /users/{uid} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isOwner(uid) &&
+                       uidUnchanged() &&
+                       isValidUser(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+                       uidNotModified() &&
+                       areImmutableFieldsUnchanged(['uid', 'createdAt', 'email']) &&
+                       isValidUser(request.resource.data, uid);
+      allow delete: if false;
+    }
+
+    // 3. /houses/{houseId} — Multi-tenant houses
+    match /houses/{houseId} {
+      // Single-doc get allowed for authenticated users to join via 8-char code
+      allow get: if isAuthenticated();
+      // List restricted strictly to houses where caller is a member
+      allow list: if isAuthenticated() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isAuthenticated() &&
+                       isValidHouse(request.resource.data, houseId) &&
+                       request.resource.data.adminUid == request.auth.uid &&
+                       request.resource.data.memberUids == [request.auth.uid] &&
+                       isValidMemberEntry(request.resource.data.members[request.auth.uid], request.auth.uid) &&
+                       request.resource.data.members[request.auth.uid].credito == 0 &&
+                       request.resource.data.members[request.auth.uid].striscia == 0 &&
+                       request.resource.data.modalita == 'STANDARD' &&
+                       request.resource.data.latestReport == null;
+
+      allow update: if isAuthenticated() &&
+                       isValidHouse(request.resource.data, houseId) &&
+                       (isJoiningSelfOnly() || isNonAdminMemberUpdate() || isAdminHouseUpdate());
+
+      allow delete: if isAuthenticated() && resource.data.adminUid == request.auth.uid;
+
+      // 4a. /houses/{houseId}/proposals/{propId}
+      match /proposals/{propId} {
+        allow read: if isHouseMember(houseId);
+        allow create: if isHouseMember(houseId) &&
+                         isValidProposal(request.resource.data) &&
+                         request.resource.data.propostaDaUid == request.auth.uid &&
+                         request.resource.data.voti.size() == 0;
+        allow update: if isHouseMember(houseId) &&
+                         isValidProposal(request.resource.data) &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voti']) &&
+                         request.resource.data.voti.diff(resource.data.voti).affectedKeys().hasOnly([request.auth.uid]) &&
+                         !(request.auth.uid in resource.data.voti) &&
+                         request.resource.data.voti[request.auth.uid] is bool;
+        allow delete: if isHouseMember(houseId);
+      }
+
+      // 4b. /houses/{houseId}/approvedActivities/{actId}
+      match /approvedActivities/{actId} {
+        allow read: if isHouseMember(houseId);
+        allow create: if isHouseMember(houseId) &&
+                         isValidApprovedActivity(request.resource.data);
+        allow update: if isHouseMember(houseId) &&
+                         isValidApprovedActivity(request.resource.data) &&
+                         areImmutableFieldsUnchanged(['approvedAt']);
+        allow delete: if isHouseMember(houseId);
+      }
+
+      // 4c. /houses/{houseId}/calendar/{calId}
+      match /calendar/{calId} {
+        allow read: if isHouseMember(houseId);
+        allow create: if isHouseMember(houseId) &&
+                         isValidCalendarItem(request.resource.data);
+        allow update: if isHouseMember(houseId) &&
+                         isValidCalendarItem(request.resource.data) &&
+                         isValidCalendarTransition();
+        allow delete: if isHouseMember(houseId);
+      }
+
+      // 4d. /houses/{houseId}/messages/{msgId} — Anonymous bulletin board
+      match /messages/{msgId} {
+        allow read: if isHouseMember(houseId);
+        allow create: if isHouseMember(houseId) &&
+                         isValidMessage(request.resource.data);
+        allow update: if false;
+        // R15F, R16F: Only House Admin can delete messages or clear the board
+        allow delete: if isHouseAdmin(houseId);
+      }
+    }
+
+    // 5. /logs/{logId} — R23F append-only security audit log
+    match /logs/{logId} {
+      allow read: if false;
+      allow create: if isAuthenticated() &&
+                       uidUnchanged() &&
+                       isValidLog(request.resource.data);
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
