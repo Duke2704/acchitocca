@@ -742,7 +742,7 @@
       try {
         await signInWithPopup(auth, googleProvider);
       } catch (err) {
-        $("login-err").textContent = "Accesso con Google annullato o non autorizzato (controlla Authorized domains su Firebase).";
+        $("login-err").textContent = `Errore Google Sign-In (${err.code || "errore"}): ${err.message}`;
         $("login-err").classList.remove("hidden");
       } finally {
         $("btn-google-login").disabled = false;
@@ -1841,16 +1841,22 @@
       }
 
       currentUser = user;
-      const pSnap = await getDoc(doc(db, "users", user.uid));
-      if (pSnap.exists()) {
-        currentProfile = pSnap.data();
-        enterHomeSession(user);
-      } else {
-        // Primo accesso con Google: chiedi lo username univoco (R11NF)
-        const suggested = (user.email || "utente").split("@")[0].replace(/[^a-zA-Z0-9._]/g, "_").slice(0, 32);
-        $("choose-username").value = suggested;
-        $("box-login").classList.add("hidden");
-        $("box-choose-username").classList.remove("hidden");
+      try {
+        const pSnap = await getDoc(doc(db, "users", user.uid));
+        if (pSnap.exists()) {
+          currentProfile = pSnap.data();
+          enterHomeSession(user);
+        } else {
+          // Primo accesso con Google: chiedi lo username univoco (R11NF)
+          const suggested = (user.email || "utente").split("@")[0].replace(/[^a-zA-Z0-9._]/g, "_").slice(0, 32);
+          $("choose-username").value = suggested;
+          $("box-login").classList.add("hidden");
+          $("box-choose-username").classList.remove("hidden");
+          showView("view-auth");
+        }
+      } catch (err) {
+        $("login-err").textContent = `Accesso Google riuscito, ma errore Firestore (${err.code || "errore"}): assicurati di aver creato Firestore Database e pubblicato firestore.rules in acchitocca-62b45.`;
+        $("login-err").classList.remove("hidden");
         showView("view-auth");
       }
     });
