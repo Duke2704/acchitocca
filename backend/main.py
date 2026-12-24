@@ -479,6 +479,70 @@ async def routine_inizio_settimana(
     )
 
 
+class MotivaBachecaRequest(BaseModel):
+    houseName: str = Field(..., min_length=1, max_length=32)
+    classifica: list[dict[str, Any]] = Field(default_factory=list)
+
+
+@app.post("/ai-motiva-bacheca")
+async def ai_motiva_bacheca(
+    body: MotivaBachecaRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, str]:
+    await verifica_token_firebase(authorization)
+
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not gemini_key:
+        raise HTTPException(
+            status_code=503,
+            detail="GEMINI_API_KEY non configurata su Render (Environment Variables).",
+        )
+
+    righe = [
+        f"- {m.get('username', 'coinquilino')}: {m.get('credito', 0)} PT (striscia {m.get('striscia', 0)})"
+        for m in body.classifica[:20]
+    ]
+    riepilogo = "\n".join(righe) if righe else "Nessun punteggio ancora registrato."
+
+    prompt = (
+        f"Sei l'assistente simpatico dell'app Acchitocca per la casa '{body.houseName}'. "
+        f"Ecco la classifica attuale dei coinquilini:\n{riepilogo}\n\n"
+        "Scrivi UN SOLO breve messaggio anonimo divertente e motivazionale in italiano "
+        "da pubblicare in bacheca (MASSIMO 95 caratteri, senza virgolette, puoi usare 1 emoji)."
+    )
+
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        ai_res = await client.post(
+            "https://generativelanguage.googleapis.com/v1beta/interactions",
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": gemini_key,
+            },
+            json={
+                "model": "gemini-3.5-flash-lite",
+                "input": prompt,
+            },
+        )
+
+    if ai_res.status_code != 200:
+        raise HTTPException(status_code=502, detail="Errore nella risposta del modello Gemini.")
+
+    ai_data = ai_res.json()
+    testo = "\n".join(
+        c["text"]
+        for s in (ai_data.get("steps") or [])
+        if s.get("type") == "model_output"
+        for c in (s.get("content") or [])
+        if c.get("type") == "text" and c.get("text")
+    ).strip()
+
+    messaggio = testo.replace("\n", " ").strip(' "\'')[:100]
+    if not messaggio:
+        raise HTTPException(status_code=502, detail="Nessun testo generato da Gemini.")
+
+    return {"messaggio": messaggio}
+
+
 def _prossimo_o_corrente_lunedi() -> date:
     oggi = date.today()
     return oggi - timedelta(days=oggi.weekday())
