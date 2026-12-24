@@ -1,0 +1,3 @@
+mcp
+firebase-admin
+google-genai
