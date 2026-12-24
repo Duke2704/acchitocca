@@ -34,7 +34,7 @@ FIREBASE_WEB_API_KEY = os.environ.get(
 ALLOWED_EMAILS = {
     e.strip().lower()
     for e in os.environ.get(
-        "ALLOWED_EMAILS", "filippodelduca04@gmail.com,crocciloso@gmail.com"
+        "ALLOWED_EMAILS", ""
     ).split(",")
     if e.strip()
 }
